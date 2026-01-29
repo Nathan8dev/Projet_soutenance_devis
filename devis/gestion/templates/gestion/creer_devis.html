@@ -9,11 +9,12 @@
 
 <div style="text-align: center;">
     <a href="{% url 'pdf' %}"><button class="btn btn-primary"> Télécharger en PDF</button></a>
-    {% comment %} <a href="{% url 'word' %}"><button class="btn btn-primary">Télécharger en Word</button></a> {% endcomment %}
+    {% comment %} <a href="{% url 'word' %}"><button class="btn btn-primary">Télécharger en Word</button></a> {%
+    endcomment %}
 </div> <br>
 <hr>
 
-<div class="container" id="pdf" style="background: white; width: 80%; border: 1px solid gray; border-radius: 12px; color: black;">
+<div class="container bg-white p-4 my-4 border rounded text-dark" id="pdf">
 
     <div style="display: flex; justify-content: space-between;">
 
@@ -32,15 +33,15 @@
 
 
         <div>
-                <h1>Devis N°: <b style="color: gray">{{ numero }}</b></h1>
+            <h1>Devis N°: <b style="color: gray">{{ numero }}</b></h1>
 
         </div>
 
     </div>
     <br>
 
-    <section>
-        <table style="border: 2px solid gray; width: 90%;">
+    <div class="table-responsive">
+        <table class="table table-bordered w-100">
 
             <thead style="background-color: black; color: white;">
                 <th>Designations</th>
@@ -50,14 +51,14 @@
             </thead>
 
             <tbody>
-            {% for ligne in lignes_devis %}
-            <tr>
-                <td>{{ ligne.designation }}</td>
-                <td class="text-right">{{ ligne.quantite }}</td>
-                <td class="text-right">{{ ligne.prix_unitaire }} fcfa</td>
-                <td class="text-right">{{ ligne.prix_ht }} fcfa</td>
-            </tr>
-            {% endfor %}
+                {% for ligne in lignes_devis %}
+                <tr>
+                    <td>{{ ligne.designation }}</td>
+                    <td class="text-right">{{ ligne.quantite }}</td>
+                    <td class="text-right">{{ ligne.prix_unitaire }} fcfa</td>
+                    <td class="text-right">{{ ligne.prix_ht }} fcfa</td>
+                </tr>
+                {% endfor %}
             </tbody>
 
             <tfoot>
@@ -76,6 +77,7 @@
             </tfoot>
 
         </table>
+    </div>
     </section>
 
     <br>

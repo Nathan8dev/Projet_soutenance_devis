@@ -1,6 +1,7 @@
-#importation de tout les paquets dont on a besoin
 from django.shortcuts import render, redirect, get_object_or_404
 from django.core.validators import validate_email
+from django.core.validators import validate_email
+from django.db import transaction
 from django.contrib.auth.models import User
 from django.db.models import Q
 from django.contrib.auth.decorators import login_required
@@ -16,6 +17,7 @@ from django.template.loader import render_to_string
 from weasyprint import HTML
 from docxtpl import DocxTemplate
 from django.template.loader import get_template
+from .forms import ParticulierForm, EntrepriseForm
 
 
 
@@ -53,12 +55,12 @@ def Inscription(request):
             )
             user.save()
 
-
             print(f'================{nom},{email},{password} =================')
 
             return redirect('connexion')
 
     return render(request, 'gestion/inscription.html',{'error':error,'message':message})
+
 
 def Connexion(request):
     message = ''
@@ -94,81 +96,61 @@ def log_out(request):
 
 #-------------------------------------------clients------------------------------------------------
 @login_required(login_url='connexion')
+@login_required(login_url='connexion')
 def Ajouter_Client(request):
-
     error = False
     message = ""
+    form = ParticulierForm()
+    
     if request.method == 'POST':
-        nom = request.POST.get('nom')
-        prenom = request.POST.get('prenom')
-        lieu = request.POST.get('lieu')
-        email = request.POST.get('email')
-        contact1 = request.POST.get('contact1')
-        infos_supp = request.POST.get('infos_supp')
-        try:
-            validate_email(email)
-        except:
+        form = ParticulierForm(request.POST)
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            nom = form.cleaned_data['nom']
+            
+            if Particulier.objects.filter(Q(email=email) | Q(nom=nom)).exists():
+                error = True
+                message = f"Un client avec email {email} ou le nom {nom} existe déjà!"
+            else:
+                client = form.save(commit=False)
+                client.id_user = request.user
+                client.type = 'particulier'
+                client.save()
+                return redirect('accueil')
+        else:
             error = True
-            message = "Entrez un email valid!"
-        client = Particulier.objects.filter(Q(email=email) | Q(nom=nom)).first()
-        if client:
-            error = True
-            message = f"Un cient avec email {email} ou le nom d'utilisateur {nom} existe dejà!"
-        if error == False:
-            client = Particulier.objects.create(
-                id_user=request.user,
-                nom=nom,
-                prenom=prenom,
-                email=email,
-                lieu=lieu,
-                contact1=contact1,
-                infos_supp=infos_supp,
-                type='particulier',
-            )
-            client.save()
-            print(f'================{nom},{prenom},{lieu} =================')
-            return redirect('accueil')
-    return render(request,'gestion/enregistrer_client.html',{'message': message, 'error': error})
+            message = "Formulaire invalide. Vérifiez les champs."
+
+    return render(request, 'gestion/enregistrer_client.html', {'form': form, 'message': message, 'error': error})
 
 
+@login_required(login_url='connexion')
 @login_required(login_url='connexion')
 def Ajouter_entreprise(request):
     error = False
     message = ""
-    if request.method == 'POST':
-        nom_entreprise = request.POST.get('nom')
-        date_creation = request.POST.get('date_creation')
-        immatriculation = request.POST.get('immatriculation')
-        lieu = request.POST.get('lieu')
-        email = request.POST.get('email')
-        contact1 = request.POST.get('contact1')
-        infos_supp = request.POST.get('infos_supp')
-        try:
-            validate_email(email)
-        except:
-            error = True
-            message = "Entrez un email valid!"
-        client = Entreprise.objects.filter(Q(email=email) | Q(nom=nom_entreprise)).first()
-        if client:
-            error = True
-            message = f"Un cient avec email {email} ou le nom d'utilisateur {nom_entreprise} existe dejà!"
-        if error == False:
+    form = EntrepriseForm()
 
-            client = Entreprise.objects.create(
-                id_user=request.user,
-                nom=nom_entreprise,
-                date_creation=date_creation,
-                immatriculation=immatriculation,
-                lieu=lieu,
-                email=email,
-                contact1=contact1,
-                infos_supp=infos_supp,
-                type='entreprise',
-            )
-            client.save()
-            print(f'================{nom_entreprise},{lieu} =================')
-            return redirect('accueil')
-    return render(request, 'gestion/enregistrer_entreprise.html', {'message': message, 'error': error})
+    if request.method == 'POST':
+        form = EntrepriseForm(request.POST)
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            nom = form.cleaned_data['nom']
+            
+            if Entreprise.objects.filter(Q(email=email) | Q(nom=nom)).exists():
+                error = True
+                message = f"Une entreprise avec email {email} ou le nom {nom} existe déjà!"
+            else:
+                entreprise = form.save(commit=False)
+                entreprise.id_user = request.user
+                entreprise.type = 'entreprise'
+                entreprise.save()
+                return redirect('accueil')
+        else:
+            error = True
+            message = "Formulaire invalide. Vérifiez les champs."
+
+    return render(request, 'gestion/enregistrer_entreprise.html', {'form': form, 'message': message, 'error': error})
 
 
 @login_required(login_url='connexion')
@@ -238,8 +220,6 @@ def Delete_client(request, id):
     client.delete()
     return redirect('liste_client')
 
-
-
 #----------------------------------------------devis------------------------------------------------------------------
 @login_required(login_url='connexion')
 def Afficher_devis(request):
@@ -247,6 +227,7 @@ def Afficher_devis(request):
     return render(request, 'gestion/enregistrer_devis.html',{'clients': clients})
 
 
+@login_required(login_url='connexion')
 @login_required(login_url='connexion')
 def Creer_devis(request):
     produits_cookie = request.COOKIES.get('produit')
@@ -260,13 +241,25 @@ def Creer_devis(request):
         except json.JSONDecodeError:
             return redirect('creer_devis')
 
+        objet_devis = request.POST.get('objet_devis')
+        id_client = request.POST.get('client')
+        
+        if not id_client:
+             return redirect('creer_devis')
+
+        client_obj = get_object_or_404(Client, id=id_client)
+
         global_total_ht = 0
         global_total_ttc = 0
+        lignes_data = []
 
         for item in liste_produits:
-            qte = int(item.get('quantite') or 0)
-            pu_ht = float(item.get('prix') or 0)
-            tva_taux = float(item.get('tva') or 19.25)
+            try:
+                qte = int(item.get('quantite') or 0)
+                pu_ht = float(item.get('prix') or 0)
+                tva_taux = float(item.get('tva') or 19.25)
+            except (ValueError, TypeError):
+                continue
             
             ligne_ht = qte * pu_ht
             montant_tva_ligne = ligne_ht * (tva_taux / 100)
@@ -274,40 +267,30 @@ def Creer_devis(request):
             
             global_total_ht += ligne_ht
             global_total_ttc += ligne_ttc
+            
+            lignes_data.append({
+                'designation': item.get('designation', ''),
+                'quantite': qte,
+                'prix_unitaire': pu_ht,
+                'prix_ht': ligne_ht,
+                'tva': tva_taux,
+                'total_ht': ligne_ht,
+                'total_ttc': ligne_ttc, 
+            })
 
-        objet_devis = request.POST.get('objet_devis')
-        id_client = request.POST.get('client')
-        client_obj = Client.objects.get(id=id_client)
+        with transaction.atomic():
+            devis = Devis.objects.create(
+                id_user=request.user, 
+                id_client=client_obj,
+                objet_devis=objet_devis,
+                total_ht=global_total_ht,
+                total_ttc=global_total_ttc,
+            )
 
-        devis = Devis.objects.create(
-            id_user=request.user, 
-            id_client=client_obj,
-            objet_devis=objet_devis,
-            total_ht=global_total_ht,
-            total_ttc=global_total_ttc,
-        )
+            for data in lignes_data:
+                LigneDevis.objects.create(devis=devis, **data)
 
-        if devis.pk:
-            for item in liste_produits:
-                qte = int(item.get('quantite') or 0)
-                pu_ht = float(item.get('prix') or 0)
-                tva_taux = float(item.get('tva') or 19.25)
-                
-                ligne_ht = qte * pu_ht
-                ligne_ttc = ligne_ht * (1 + (tva_taux / 100))
-
-                LigneDevis.objects.create(
-                    devis=devis,
-                    designation=item.get('designation'),
-                    quantite=qte,
-                    prix_unitaire=pu_ht,
-                    prix_ht=ligne_ht,
-                    tva=tva_taux,
-                    total_ht=ligne_ht,
-                    total_ttc=ligne_ttc, 
-                )
-
-            return redirect('Devis_final')
+        return redirect('Devis_final')
 
     return render(request, 'gestion/creer_devis.html')
 
@@ -346,9 +329,13 @@ def DevisFinal(request):
 
 def Search_devis(request):
     recherche = request.GET.get('recherche')
+    clients = []
     if recherche:
-        clients = Client.objects.filter(nom__icontains=recherche)
-        return render(request, 'gestion/chercher_devis.html', {'clients': clients})
+        clients = Client.objects.filter(
+            Q(nom__icontains=recherche) | 
+            Q(email__icontains=recherche)
+        )
+    return render(request, 'gestion/chercher_devis.html', {'clients': clients, 'query': recherche})
 
 
 def Generer_pdf(request):
@@ -409,7 +396,6 @@ def Generer_word(request):
     return response
 
 
-
 @login_required(login_url='connexion')
 def Liste_devis(request):
     deviss = Devis.objects.filter(id_user=request.user).order_by('-date_creation')
@@ -441,3 +427,5 @@ def Supprimer_devis(request, numero):
     devis = get_object_or_404(Devis, numero=numero)
     devis.delete()
     return redirect('liste_devis')
+
+    

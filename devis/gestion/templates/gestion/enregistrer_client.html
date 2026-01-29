@@ -12,22 +12,22 @@
                                 <h3>Informations Personnelles du client</h3>
                                 <div class="row g-4">
                                     <div class="col-lg-12">
-                                        <input type="text" class="form-control py-3" placeholder="Nom du client" name="nom" required>
+                                        {{ form.nom }}
                                     </div>
                                     <div class="col-lg-12">
-                                        <input type="text" class="form-control py-3" placeholder="Prenom du client" name="prenom" required>
+                                        {{ form.prenom }}
                                     </div>
                                      <div class="col-lg-12">
-                                        <input type="text" class="form-control py-3" placeholder="lieu de résidance" name="lieu" required>
+                                        {{ form.lieu }}
                                     </div>
                                     <div class="col-lg-12">
-                                        <input type="email" class="form-control py-3" placeholder="E-mail du client" name="email" required>
+                                        {{ form.email }}
                                     </div>
                                     <div class="col-lg-12">
-                                        <input type="number" class="form-control py-3" placeholder="Contact 1" name="contact1" required>
+                                        {{ form.contact1 }}
                                     </div>
                                     <div class="col-12">
-                                        <textarea class="form-control"  cols="30" rows="7" placeholder="Informations supplémentaire" name="infos_supp"></textarea>
+                                        {{ form.infos_supp }}
                                     </div>
                                     <div class="col-12">
                                         <button class="form-control btn btn-primary py-3" type="submit">Enregistrer</button>

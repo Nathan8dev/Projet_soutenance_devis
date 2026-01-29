@@ -3,11 +3,22 @@
 {% block main %}
 
 
-    <h1>Resultat</h1>
+<h2 class="mb-4">Résultats de recherche pour "{{ query }}"</h2>
+<div class="list-group">
     {% for client in clients %}
-        <div>{{ client.nom }}</div>
+    <a href="{% url 'detail_client' client.id %}" class="list-group-item list-group-item-action">
+        <div class="d-flex w-100 justify-content-between">
+            <h5 class="mb-1">{{ client.nom }}</h5>
+            <small class="text-muted">{{ client.type }}</small>
+        </div>
+        <p class="mb-1">{{ client.email }}</p>
+        <small>{{ client.lieu }}</small>
+    </a>
     {% empty %}
-        <div>aucun devis avec un client de ce nom</div>
+    <div class="alert alert-info">
+        Aucun client trouvé avec ce nom ou cet email.
+    </div>
     {% endfor %}
+</div>
 
 {% endblock %}
