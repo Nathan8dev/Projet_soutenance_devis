@@ -24,3 +24,4 @@ Application web développée avec Django permettant aux utilisateurs de créer, 
    `python manage.py migrate`
 6. Démarrer le serveur :
    `python manage.py runserver`
+# projet_devis
